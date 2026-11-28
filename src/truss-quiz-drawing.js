@@ -31,8 +31,9 @@ function trussQuizFrame(model, phase, known) {
             const state=Number.isFinite(value) ? (value<0?'compression':'tension') : 'frame';
             const midX = (from[0] + to[0]) / 2 + (from[0]===to[0] ? 6 : 0);
             const midY = (from[1] + to[1]) / 2 - 6;
+            const align = model.mixed && from[0] !== to[0] && from[1] !== to[1] ? 'middle' : 'start';
             return `<path class="truss-quiz-member ${state}" d="M${from.join(' ')}L${to.join(' ')}"/>
-                ${Number.isFinite(value) ? `<text class="truss-quiz-label" x="${midX}" y="${midY}">${value>0?'+':''}${numberText(value)}</text>` : ''}`;
+                ${Number.isFinite(value) ? `<text class="truss-quiz-label" x="${midX}" y="${midY}" text-anchor="${align}">${value>0?'+':''}${numberText(value)}</text>` : ''}`;
         }).join('')}
         ${transfer}${moment}${verticalLoads}
         <path class="support-symbol" d="M${ax} ${ay}l-9 13h18zM${bx} ${ay}l-9 13h18z"/>
@@ -130,18 +131,29 @@ function trussQuizJoint(detail, known) {
     const triangle = tipTail ? trussTipTail(guideArrow, model.angleB, axis, ratioQuiz) : projection && guideArrow?.dx && guideArrow?.dy ? (() => {
         const x = cx+guideArrow.dx*102, y=cy-guideArrow.dy*102;
         const sign=guideArrow.dy>0?-1:1;
-        return `<path class="truss-quiz-ghost ${axis==='x'?'truss-quiz-emph':''}" d="M${cx} ${cy}H${x}"/>
-            <path class="truss-quiz-ghost ${axis==='y'?'truss-quiz-emph':''}" d="M${x} ${cy}V${y}"/>
+        const horizontal = angleAxis === 'x';
+        const side = Math.sign(guideArrow.dx);
+        const radius = 23;
+        const label = componentAxis => componentAxis === angleAxis ? (ratioQuiz ? t('Adjacent') : 'cos θ') :
+            (ratioQuiz ? t('Opposite') : 'sin θ');
+        const arcFrom = horizontal ? [cx+side*radius,cy] : [cx,cy+sign*radius];
+        const sweep = (horizontal ? side*sign : -side*sign) > 0 ? 1 : 0;
+        return `<path class="truss-quiz-ghost ${axis==='x'?'truss-quiz-emph':''}" d="M${cx} ${horizontal ? cy : y}H${x}"/>
+            <path class="truss-quiz-ghost ${axis==='y'?'truss-quiz-emph':''}" d="M${horizontal ? x : cx} ${cy}V${y}"/>
             <path class="truss-quiz-ghost" d="M${cx} ${cy}L${x} ${y}"/>
-            <text class="truss-quiz-label" x="${cx+guideArrow.dx*44}" y="${cy+sign*16}" text-anchor="middle">θ</text>
-            <text class="truss-quiz-label" x="${(cx+x)/2}" y="${cy-sign*9}" text-anchor="middle">${ratioQuiz ? t('Adjacent') : 'cos θ'}</text>
-            <text class="truss-quiz-label" x="${x+(guideArrow.dx>0?8:-8)}" y="${(cy+y)/2}" text-anchor="${guideArrow.dx>0?'start':'end'}">${ratioQuiz ? t('Opposite') : 'sin θ'}</text>`;
+            <path class="section-measure section-link" d="M${arcFrom.join(' ')}A${radius} ${radius} 0 0 ${sweep} ${cx+guideArrow.dx*radius} ${cy-guideArrow.dy*radius}"/>
+            <text class="truss-quiz-label" x="${cx+side*(horizontal ? 32 : 15)}" y="${cy+sign*(horizontal ? 12 : 35)}" text-anchor="middle">θ</text>
+            <text class="truss-quiz-label" x="${(cx+x)/2}" y="${(horizontal ? cy : y)-sign*9}" text-anchor="middle">${label('x')}</text>
+            <text class="truss-quiz-label" x="${(horizontal ? x : cx)+side*(horizontal ? 8 : -9)}" y="${(cy+y)/2}" text-anchor="${horizontal === (side > 0) ? 'start' : 'end'}">${label('y')}</text>`;
     })() : '';
     const glyphs = forces.map(({ name, dx, dy, value }) => {
         const length = name.startsWith('A') && name.length===2 && arrows.some(a=>a.name===name) ? arrowLength :
             name.includes('ₓ') || name.includes('ᵧ') ? 63 : arrowLength;
+        const push = model.mixed && value < 0 && arrows.some(arrow => arrow.name === name);
         return `<g class="${Number.isFinite(value) ? '' : 'truss-quiz-assumed'}" data-truss-member="${name}">${forceGlyph({
-            x:cx, y:cy, dx, dy:-dy, length, name, unit:'kN',
+            x:push ? cx+dx*length : cx, y:push ? cy-dy*length : cy, dx, dy:-dy, length, name, unit:'kN',
+            labelSide: push ? (dx < 0 ? 'left' : 'right') : undefined,
+            labelY: push ? cy-dy*length+(dy > 0 ? -9 : 16) : undefined,
         },value)}</g>`;
     }).join('');
     const label = t`Forces on isolated joint ${joint}`;
@@ -168,6 +180,11 @@ function trussQuizJoint(detail, known) {
             <td ${axis==='y'?'class="truss-quiz-sum"':''}>${component(force,'y')}</td></tr>`).join('')}</tbody></table>
         <p class="truss-quiz-key">${t('Dashed arrows are assumed pulls. Solid arrows show the forces you know.')}${projection ? ` · θ = ${numberText(detail.angle ?? model.angle)}°` : ''}</p>`;
     drawing.progress = trussQuizOverview(model, 'supports', known).markup;
+    if (detail.forcePolygon && Number.isFinite(known.AB)) {
+        drawing.tools += `<details class="lesson-drawing-progress" open><summary>${t('Close the force triangle at A')}</summary>
+            <p>${t('Slide the second arrow so its tail starts at the first tip. The horizontal moves cancel. The upward force in AB closes the triangle back to the starting point.')}</p>
+            ${linkedForcePolygon(model)}</details>`;
+    }
     if (detail.summary) drawing.tools += mixedMemberSummary(known);
     return drawing;
 }

@@ -65,12 +65,27 @@ function linkedForceFrame(model, known) {
         <path class="diagram-arrow" d="M260 176L200 221M267 177L303 225"/>
         <text x="40" y="227">P₁ = ${numberText(model.left)} kN</text><text x="320" y="228">P₂ = ${numberText(model.right)} kN</text>
         <path class="section-measure section-link" d="M264 178V226"/>
-        <text x="204" y="199">53.13°</text><text x="276" y="201">36.87°</text>
+        <text x="204" y="199">${numberText(53.13)}°</text><text x="276" y="201">${numberText(36.87)}°</text>
         <path class="section-measure section-link" d="M234 101A30 30 0 0 1 ${264-30*Math.cos(model.angle*Math.PI/180)} ${101-30*Math.sin(model.angle*Math.PI/180)}"/>
-        <text x="190" y="93">${numberText(model.angle)}°</text>
+        <text x="218" y="88" text-anchor="middle">${numberText(model.angle)}°</text>
         ${Object.entries(p).map(([id,[x,y]]) => `<circle class="truss-quiz-node" cx="${x}" cy="${y}" r="4"/>
             <text x="${x+7}" y="${y-6}">${id}</text>`).join('')}
         ${Number.isFinite(known.AB) ? `<text x="276" y="136">AB = ${numberText(known.AB)} kN · T</text>` : ''}`, 248));
+}
+
+function linkedForcePolygon(model) {
+    const x = 256, top = 25, scale = 4.4;
+    const left = x - scale * .8 * model.left;
+    const elbow = top + scale * .6 * model.left;
+    const bottom = top + scale * model.forces.AB;
+    return plate(t('The two applied forces meet tip to tail. AB closes the triangle vertically upward.'), `
+        <path class="diagram-dash" d="M${x} ${top}H${left}V${bottom}H${x}"/>
+        <path class="diagram-arrow" d="M${x} ${top}L${left} ${elbow}"/>
+        <path class="diagram-arrow" d="M${left} ${elbow}L${x} ${bottom}"/>
+        <path class="diagram-arrow" d="M${x} ${bottom}V${top}"/>
+        <text x="${left - 9}" y="${(top + elbow) / 2 + 4}" text-anchor="end">P₁ = ${numberText(model.left)} kN</text>
+        <text x="${left - 9}" y="${(elbow + bottom) / 2 + 4}" text-anchor="end">P₂ = ${numberText(model.right)} kN</text>
+        <text x="${x + 12}" y="${(top + bottom) / 2 + 4}">AB = ${numberText(model.forces.AB)} kN</text>`, 159);
 }
 
 function linkedForceTasks(model) {
@@ -81,11 +96,11 @@ function linkedForceTasks(model) {
         ({ ...N(prompt, value, explain, '', 'kN'), intro, trussQuiz: { model, key, ...detail }, setup: detail.joint ? memberSign : '' });
     return [
         nt('sum-x', 0, t('What is the signed horizontal sum of the applied pulls at A?'),
-            `ΣFₓ ≈ (${n(right)} kN)sin 36.87° − (${n(left)} kN)sin 53.13° = 0 kN.`,
+            `ΣFₓ ≈ (${n(right)} kN)sin ${n(36.87)}° − (${n(left)} kN)sin ${n(53.13)}° = 0 kN.`,
             t('Start with A. Both given angles are measured from the vertical. The horizontal legs are opposite those angles. Assign right positive and left negative.'), { joint: 'A', axis: 'x' }),
         nt('AB', forces.AB, t('What is the signed force in AB?'),
-            `ΣFᵧ = AB − (${n(right)} kN)cos 36.87° − (${n(left)} kN)cos 53.13° = 0. AB = +${n(forces.AB)} kN · ${t('Tension')}.`,
-            t('Still at A, both applied pulls have downward vertical components. The assumed pull of AB points up. Use cosine for the legs next to the angles.'), { joint: 'A', axis: 'y' }),
+            `ΣFᵧ = AB − (${n(right)} kN)cos ${n(36.87)}° − (${n(left)} kN)cos ${n(53.13)}° = 0. AB = +${n(forces.AB)} kN · ${t('Tension')}.`,
+            t('Still at A, both applied pulls have downward vertical components. The assumed pull of AB points up. Use cosine for the legs next to the angles.'), { joint: 'A', axis: 'y', forcePolygon: true }),
         nt('BC', forces.BC, t('What is the signed force in BC?'),
             `ΣFᵧ = BC sin ${theta}° − ${n(forces.AB)} kN = 0. BC ≈ +${n(forces.BC)} kN · ${t('Tension')}.`,
             t('Move to B. The same tensile AB now pulls down. The new angle for BC is measured from horizontal, so its vertical leg uses sine. BD lies along the horizontal.'), { joint: 'B', member: 'BC', projection: true, axis: 'y', known: ['AB'], angle }),
@@ -169,6 +184,15 @@ function finalBeamTasks(beam) {
     const solved = turn => ({ ...turn, b: beam, finalReactions: { RA, RB } });
     const shearDrawing = { ...shear, stations: [...shear.stations, { x: crossing, v: 0 }].sort((a, b) => a.x - b.x) };
     shearDrawing.answer = shearDrawing.stations.map(({ v }) => v);
+    const momentAreas = [
+        [`M(${n(beam.a)}) = ${n(model.M(beam.a))} kN·m`, t('The overhang gives a negative area. Carry that moment into the next span.')],
+        [`M(${n(start)}) = (${n(model.M(beam.a))} kN·m) + (${n(start-beam.a)} m) × [${n(model.V(beam.a, true))} + ${n(model.V(start, false))}] kN ÷ 2 = ${n(model.M(start))} kN·m`,
+            t('Add the positive trapezoid from A to the point load. The shear jumps at the load. A vertical jump has zero width and adds zero moment.')],
+        [`M(${n(crossing)}) = (${n(model.M(start))} kN·m) + ½(${n(crossing-start)} m)(${n(model.V(start, true))} kN) = ${n(model.M(crossing))} kN·m`,
+            t('The first triangle starts just after the point load. Its base ends at zero shear, where the moment reaches a local peak.')],
+        [`M(${n(beam.b)}) = (${n(model.M(crossing))} kN·m) + ½(${n(beam.b-crossing)} m)(${n(model.V(beam.b, false))} kN) = ${n(model.M(beam.b))} kN·m`,
+            t('The last triangle is below the axis. Add its negative area and check that moment returns to zero at the end support.')],
+    ];
     return [
         numeric(t('What is the signed horizontal reaction Aₓ?'), 0, 'kN', 'ΣFₓ = Aₓ = 0 kN.',
             t('Start with the whole beam. A is a pin and B is a roller on level ground. All applied loads are vertical.')),
@@ -187,7 +211,9 @@ function finalBeamTasks(beam) {
         solved(numeric(t('What is the signed bending moment at A?'), model.M(beam.a), 'kN·m',
             `M(A) = 0 + ${n(beam.a)} m × [${n(model.V(0, true))} kN + (${n(model.V(beam.a, false))} kN)]/2 = ${n(model.M(beam.a))} kN·m.`,
             t('Start at zero at the free left tip. The shear over the overhang forms a negative trapezoid. Its area sets the moment at the interior support.'))),
-        solved({ ...moment, positiveMomentUp: true, intro: t('Plot positive moment above zero for this example. Add signed areas between your shear stations. A point force changes the slope of moment. There is no applied couple here, so the moment stays continuous.') }),
+        solved({ ...moment, positiveMomentUp: true, shearForMoment: { ...shearDrawing, zeroShearAt: crossing }, algebra: momentAreas,
+            work: momentAreas.map(([equation, explanation]) => `${explanation} ${equation}.`),
+            intro: t('Plot positive moment above zero for this example. Add signed areas between your shear stations. A point force changes the slope of moment. There is no applied couple here, so the moment stays continuous.') }),
         solved({ ...maxShear, work: [`max |V| = max(|${n(minV)}|, ${n(maxV)}) kN = ${n(Vmax)} kN.`],
             intro: t('Compare the magnitude of the largest upward and downward ordinates. Check both sides of the support and point-load jumps.') }),
         solved({ ...maxMoment, work: [`M(A) = ${n(model.M(beam.a))} kN·m. M(x = ${n(crossing)} m) = ${n(model.M(crossing))} kN·m.`],
@@ -222,6 +248,7 @@ function mixedTrussTasks(model) {
     const { load, topLoad, sideLoad, width, bay, upper, depth, ced, forces } = model;
     const n = numberText;
     const thetaE = Math.atan2(upper, width) * 180 / Math.PI;
+    const verticalAngleE = 90 - thetaE;
     const thetaB = Math.atan2(bay, width) * 180 / Math.PI;
     const tasks = [];
     const add = (key, prompt, intro, equation, detail = {}) => {
@@ -242,11 +269,19 @@ function mixedTrussTasks(model) {
         t('Vertical equilibrium includes the loads at both E and D. Keep both signs when you add the loads to the support reactions.'),
         `ΣFᵧ = Aᵧ + ${n(forces.Bᵧ)} kN − ${topLoad} kN − ${sideLoad} kN = 0.`, { phase:'supports' });
     add('ED', t('Find signed ED. Positive means tension.'),
-        t('Start at E. It has two unknown members. CE is vertical, so only ED can balance the horizontal push. Assume both members pull away from E.'),
-        `ΣFₓ = ${load} kN + ED cos(${n(thetaE)}°) = 0.`, { joint:'E', member:'ED', projection:true, axis:'x', angle:thetaE });
+        t('Start at E. Only ED can balance the horizontal push because CE is vertical. The marked angle is measured from vertical, so the horizontal component uses sine.'),
+        `ΣFₓ = ${load} kN + ED sin(${n(verticalAngleE)}°) = 0.`, { joint:'E', member:'ED', projection:true, axis:'x', angleAxis:'y', angle:verticalAngleE });
+    const ed = tasks.at(-1);
+    ed.algebra = [
+        [`${load} kN + ED sin(${n(verticalAngleE)}°) = 0`, t('Draw ED pulling down and right for assumed tension. The negative result flips it up and left, so ED is in compression.')],
+        [`${load} kN − Cₑᴅ sin(${n(verticalAngleE)}°) = 0 → Cₑᴅ = ${n(-forces.ED)} kN`,
+            t('You can also draw the push up and left from the start. A positive answer for Cₑᴅ confirms that compression arrow. Give a negative value when the question defines tension as positive.')],
+    ];
+    ed.work = ed.algebra.map(([equation, explanation]) => `${equation}. ${explanation}`);
     add('CE', t('Find signed CE.'),
-        t('Compressed ED pushes up and left at E. Keep the downward applied load as well as the assumed downward pull of CE.'),
-        `ΣFᵧ = +${n(ced)} kN − ${topLoad} kN − CE = 0.`, { joint:'E', member:'ED', projection:true, axis:'y', angle:thetaE });
+        t('Compressed ED pushes up and left at E. Its upward component uses cosine because the marked angle is from vertical. Keep the downward applied load and the assumed downward pull of CE.'),
+        `ΣFᵧ = (${n(-forces.ED)} kN)cos(${n(verticalAngleE)}°) − ${topLoad} kN − CE = 0.`,
+        { joint:'E', member:'ED', projection:true, axis:'y', angleAxis:'y', angle:verticalAngleE });
     add('CD', t('Find signed CD.'),
         t('Move to D. Compressed ED now pushes down and right. The applied load at D has no horizontal component.'),
         `ΣFₓ = +${load} kN − CD = 0.`, { joint:'D', member:'ED', projection:true, axis:'x', angle:thetaE });
@@ -281,10 +316,12 @@ function finalWorkshop(key, attempt) {
             problem.b ? () => {
                 const { RA, RB } = analyze(problem.b);
                 const values = problem.finalReactions ? { 0:0, 1:RA, 2:RB } : {};
-                return workshopFigure(beamFigure(problem.b, [0,1,2], { isolated: true, values }));
+                const drawing = workshopFigure(beamFigure(problem.b, [0,1,2], { isolated: true, values, reactionLabelY: 23 }));
+                if (problem.shearForMoment) drawing.progress = graphSolution(problem.shearForMoment);
+                return drawing;
             } : problem.finalDiagram ? () => workshopFigure(finalTopicFigure(problem.finalDiagram)) : undefined;
-        return repeatProblem(problem, intro, { taDrawing: figure, trussQuiz: problem.trussQuiz,
-            tolerance: problem.tolerance, calculation: problem.calculation });
+        return repeatProblem(problem.algebra ? { ...problem, work: undefined } : problem, intro, { taDrawing: figure, trussQuiz: problem.trussQuiz,
+            tolerance: problem.tolerance, calculation: problem.calculation, algebra: problem.algebra });
     });
     if (key === 'final-truss') {
         const model = turns[0].trussQuiz.model;

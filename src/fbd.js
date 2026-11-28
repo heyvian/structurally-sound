@@ -1,6 +1,6 @@
 // Arrow lengths are schematic. Direction follows the learner's sign, while the
 // label carries the actual value and unit.
-function forceGlyph({ x, y, dx, dy, name, unit = '', length = 43, labelSide, showValue = true }, value, negativeDraft = false) {
+function forceGlyph({ x, y, dx, dy, name, unit = '', length = 43, labelSide, labelY, showValue = true }, value, negativeDraft = false) {
     const negative = value < 0 || negativeDraft;
     const norm = Math.hypot(dx, dy);
     const u = dx / norm * (negative ? -1 : 1);
@@ -13,7 +13,7 @@ function forceGlyph({ x, y, dx, dy, name, unit = '', length = 43, labelSide, sho
     const textX = labelSide ? x + (labelSide === 'left' ? -8 : 8) : tipX + (u > .25 ? 3 : u < -.25 ? -3 : 8);
     const alignment = labelSide ? (labelSide === 'left' ? 'end' : 'start') : (u < -.25 ? 'end' : 'start');
     return `<g class="force-glyph${negative ? ' force-negative' : ''}" data-force-direction="${value === 0 ? 'zero' : negative ? 'negative' : 'positive'}">
-        ${path}<text x="${textX}" y="${tipY + (v > .25 ? 14 : -6)}" text-anchor="${alignment}">${label}</text></g>`;
+        ${path}<text x="${textX}" y="${labelY ?? tipY + (v > .25 ? 14 : -6)}" text-anchor="${alignment}">${label}</text></g>`;
 }
 
 function momentGlyph(x, y, name, value, negativeDraft = false) {

@@ -556,6 +556,10 @@
 .drill-problem { margin: 0; }
 .drill-problem #graph-plot { width: 100%; max-width: none; }
 .beam-drawing-drill .solution-area { fill: #557faf30; }
+.graph .area-positive { fill: #557faf55; }
+.graph .area-negative { fill: #a7462e40; }
+.graph-zero-leader { stroke: #745633; fill: none; stroke-dasharray: 3 2; }
+.graph-zero-mark { stroke: #745633; fill: #fff7df; }
 .drill-reactions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
 .drill-reactions > div { flex: 1 0 auto; display: flex; justify-content: space-between; gap: 8px; padding: 5px 7px; border: 1px solid #a5b6ce; }
 .drill-reactions dd { margin: 0; font-weight: 700; }

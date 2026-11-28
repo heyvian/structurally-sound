@@ -249,7 +249,7 @@ function practiceDrawing(question, solved = false) {
     if (question.finalDiagram) return finalTopicFigure(question.finalDiagram);
     if (question.finalReactions && !hideKnown) {
         const { RA, RB } = question.finalReactions;
-        return beamFigure(question.b, [0,1,2], { isolated:true, values:{ 0:0, 1:RA, 2:RB } });
+        return beamFigure(question.b, [0,1,2], { isolated:true, values:{ 0:0, 1:RA, 2:RB }, reactionLabelY:23 });
     }
     if (question.trussQuiz) return trussQuizPracticeDrawing(question, solved, hideKnown);
     if (question.sectionCase) return sectionPracticeFigure(question, solved);

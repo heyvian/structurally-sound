@@ -4,10 +4,17 @@ function makeQuickDecisionCards(seed) {
     const pick = (stride, size) => Math.floor(seed / stride) % size;
     const amount = 5 + pick(1, 26);
     const compression = pick(3, 2) === 0;
+    const assumeCompression = pick(59, 2) === 0;
     const arrowCompression = pick(5, 2) === 0;
     const otherSide = pick(7, 2) === 0;
     const member = otherSide ? 'BC' : 'AB';
-    const signed = (compression ? '−' : '+') + numberText(amount) + ' kN';
+    const signed = (compression === assumeCompression ? '+' : '−') + numberText(amount) + ' kN';
+    const signPrompt = assumeCompression ? t`You assumed compression and found ${member} = ${signed}. Is the member in tension or compression?` :
+        t`You assumed tension and found ${member} = ${signed}. Is the member in tension or compression?`;
+    const signedAnswer = assumeCompression ? (compression ? t`Compression, ${numberText(amount)} kN. A positive result confirms the push you drew.` :
+        t`Tension, ${numberText(amount)} kN. The negative result reverses the assumed push into a pull.`) :
+        (compression ? t`Compression, ${numberText(amount)} kN. The negative result reverses the assumed pull, so the member pushes on the joint.` :
+        t`Tension, ${numberText(amount)} kN. The positive result confirms the member is pulling on the joint.`);
     const fromHorizontal = pick(11, 2) === 0;
     const decideVertical = pick(13, 2) === 0;
     const startTop = pick(17, 2) === 0;
@@ -51,9 +58,7 @@ function makeQuickDecisionCards(seed) {
         { id:'quick-start', topic:8, prompt:t`Which joint would you solve first, ${inspectJoint} or ${other}? The support reactions are known.`,
             answer:t`Start at ${inspectJoint}. It has two unknown member forces. There are three at ${other}, and the two joint equations cannot find all three yet.`,
             front:() => trussQuizOverview(model, 'supports', Object.fromEntries(Object.entries(model.forces).slice(0,3))).markup },
-        { id:'quick-sign', topic:8, prompt:t`You assumed tension and found ${member} = ${signed}. Is the member in tension or compression?`,
-            answer:compression ? t`Compression, ${numberText(amount)} kN. The negative result reverses the assumed pull, so the member pushes on the joint.` :
-                t`Tension, ${numberText(amount)} kN. The positive result confirms the member is pulling on the joint.` },
+        { id:'quick-sign', topic:8, prompt:signPrompt, answer:signedAnswer },
         { id:'quick-arrows', topic:8, prompt:t`Look at the force that member ${member} exerts on the drawn joint. Is the member pulling or pushing?`,
             answer:arrowCompression ? t('It acts toward the joint from the member side. That is a push, so the member is in compression.') :
                 t('It points away from the joint along the member. That is a pull, so the member is in tension.'), front:frontArrows },

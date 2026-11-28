@@ -726,7 +726,10 @@ function finish() {
                 ${question.setup ? `<p>${question.setup}</p>` : ''}${practiceAnswerReview(result)}
                 ${practiceDrawingPanel(question, true)}
                 ${question.work ? list(question.work, 'ol') : ''}
-                <p>${question.explain}</p>${question.type === 'graph' ? graphSolution(question) : ''}
+                <p>${question.explain}</p>
+                ${question.shearForMoment ? `<figure class="practice-drawing"><figcaption>${t('Signed shear areas used to build the moment diagram')}</figcaption>
+                    ${graphSolution(question.shearForMoment)}</figure>` : ''}
+                ${question.type === 'graph' ? graphSolution(question) : ''}
                 ${methodPanel(methods[questionMethods.get(question.key)])}
                 </details>`; }).join('')}</section>` : ''}
         <div class="toolbar">${button(t('Learning path'), 'home')}${button(t('Revisit mistakes'), 'weak')}

@@ -91,8 +91,16 @@ function graphCanvas(question, values, shapes, selected = -1, showAnswer = false
     const shapeTargets = !showAnswer && selected === -1 && values.every(Number.isFinite) ? question.shapes.map((_, i) =>
         `<path class="graph-shape-hit" data-shape-hit="${i}" d="${learnerSegments[i]}"/>`).join('') : '';
     const solvedSegments = showAnswer ? question.answer.slice(1).map((_, i) => segmentPath(question.answer, i, question.shapes[i], true)) : [];
-    const solvedArea = showAnswer && question.givenOrdinates ? solvedSegments.map((path, i) =>
-        `${path}V${y(0)}H${x(question.stations[i].x)}Z`).join(' ') : '';
+    const crossing = question.zeroShearAt;
+    const signedAreas = Number.isFinite(crossing);
+    const closedAreas = showAnswer && (question.givenOrdinates || signedAreas) ? solvedSegments.map((path, i) =>
+        `${path}V${y(0)}H${x(question.stations[i].x)}Z`) : [];
+    const areaGroups = signedAreas ? [
+        [' area-positive', closedAreas.filter((_, i) => question.answer[i] + question.answer[i + 1] > 0)],
+        [' area-negative', closedAreas.filter((_, i) => question.answer[i] + question.answer[i + 1] < 0)],
+    ] : [['', closedAreas]];
+    const solvedAreas = areaGroups.filter(([, areas]) => areas.length).map(([style, areas]) =>
+        `<path class="solution-area${style}" d="${areas.join(' ')}"/>`).join('');
     return `<text x="55" y="15">${question.kind} (${units}) · + ${graphPositiveUp(question) ? t('up') : t('down')}</text>
         ${grid}
         ${positions.map(position => `<path class="grid-line" d="M${x(position)} 28V230"/>`).join('')}
@@ -105,7 +113,10 @@ function graphCanvas(question, values, shapes, selected = -1, showAnswer = false
         ${values.map((value, i) => value === null ? '' :
             `<circle class="learner-ordinate" cx="${x(question.stations[i].x)}" cy="${y(value)}" r="4"/>`).join('')}
         ${shapeTargets}
-        ${showAnswer ? `${solvedArea ? `<path class="solution-area" d="${solvedArea}"/>` : ''}<path class="solution-curve" d="${solvedSegments.join(' ')}"/>
+        ${showAnswer ? `${solvedAreas}<path class="solution-curve" d="${solvedSegments.join(' ')}"/>
+            ${signedAreas ? `<path class="graph-zero-leader" d="M${x(crossing)} ${y(0)}v37h-7"/>
+                <circle class="graph-zero-mark" cx="${x(crossing)}" cy="${y(0)}" r="2.5"/>
+                <text x="${x(crossing)-12}" y="${y(0)+41}" text-anchor="end">x = ${numberText(crossing)} m</text>` : ''}
             <text x="485" y="258" text-anchor="end">${t`Dashed line · solution`}</text>` :
         `<g class="plot-preview" visibility="hidden" aria-hidden="true">
             <path class="preview-height"/><path class="preview-segment"/><circle r="6"/>
