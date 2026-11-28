@@ -11,10 +11,9 @@ function makeQuickDecisionCards(seed) {
     const signed = (compression === assumeCompression ? '+' : '−') + numberText(amount) + ' kN';
     const signPrompt = assumeCompression ? t`You assumed compression and found ${member} = ${signed}. Is the member in tension or compression?` :
         t`You assumed tension and found ${member} = ${signed}. Is the member in tension or compression?`;
-    const signedAnswer = assumeCompression ? (compression ? t`Compression, ${numberText(amount)} kN. A positive result confirms the push you drew.` :
-        t`Tension, ${numberText(amount)} kN. The negative result reverses the assumed push into a pull.`) :
-        (compression ? t`Compression, ${numberText(amount)} kN. The negative result reverses the assumed pull, so the member pushes on the joint.` :
-        t`Tension, ${numberText(amount)} kN. The positive result confirms the member is pulling on the joint.`);
+    const signedAnswer = compression ? t`Compression, ${numberText(amount)} kN.` : t`Tension, ${numberText(amount)} kN.`;
+    const signWhy = compression === assumeCompression ? t('A plus sign keeps the arrow you drew. An assumed push stays a push, and an assumed pull stays a pull.') :
+        t('A minus sign flips the arrow you drew. An assumed push becomes a pull, and an assumed pull becomes a push.');
     const fromHorizontal = pick(11, 2) === 0;
     const decideVertical = pick(13, 2) === 0;
     const startTop = pick(17, 2) === 0;
@@ -56,22 +55,30 @@ function makeQuickDecisionCards(seed) {
     const drawnLoad = concentrated ? beam : { ...beam, points:[], couples:[{x:2,m:(compression?-1:1)*amount}] };
     return [
         { id:'quick-start', topic:8, prompt:t`Which joint would you solve first, ${inspectJoint} or ${other}? The support reactions are known.`,
-            answer:t`Start at ${inspectJoint}. It has two unknown member forces. There are three at ${other}, and the two joint equations cannot find all three yet.`,
+            answer:t`Start at ${inspectJoint}. It has two unknown member forces, which the two equilibrium equations can determine.`,
+            why:t`You get one left–right equation and one up–down equation. ${other} has three unknowns, so it has to wait.`,
             front:() => trussQuizOverview(model, 'supports', Object.fromEntries(Object.entries(model.forces).slice(0,3))).markup },
-        { id:'quick-sign', topic:8, prompt:signPrompt, answer:signedAnswer },
+        { id:'quick-sign', topic:8, prompt:signPrompt, answer:signedAnswer, why:signWhy },
         { id:'quick-arrows', topic:8, prompt:t`Look at the force that member ${member} exerts on the drawn joint. Is the member pulling or pushing?`,
-            answer:arrowCompression ? t('It acts toward the joint from the member side. That is a push, so the member is in compression.') :
-                t('It points away from the joint along the member. That is a pull, so the member is in tension.'), front:frontArrows },
+            answer:arrowCompression ? t('The member pushes on the joint, so it is in compression.') :
+                t('The member pulls on the joint, so it is in tension.'),
+            why:arrowCompression ? t('Follow the arrowhead. It points into the joint, like a hand pushing on it.') :
+                t('Follow the arrowhead. It points away from the joint, like a rope pulling on it.'), front:frontArrows },
         { id:'quick-projection', topic:1, prompt:decideVertical ? t('For the marked angle θ, do you use sine or cosine to find the vertical component?') :
                 t('For the marked angle θ, do you use sine or cosine to find the horizontal component?'),
-            answer:adjacent ? t('Use cosine. That component is the leg beside the marked angle.') : t('Use sine. That component is the leg across from the marked angle.'),
+            answer:adjacent ? t('Multiply the force magnitude by cos θ.') : t('Multiply the force magnitude by sin θ.'),
+            why:adjacent ? t('That component is the leg beside the marked angle. In SOH CAH TOA, cosine goes with adjacent.') :
+                t('That component is the leg across from the marked angle. In SOH CAH TOA, sine goes with opposite.'),
             front:angleFigure },
         { id:'quick-pivot', topic:3, prompt:t`Which point would you take moments about to eliminate the vertical reaction at ${pivot}?`,
-            answer:t`Take moments about ${pivot}. Its reaction goes through that point, so its lever arm is zero. The reaction at ${otherPivot} keeps its lever arm.`,
+            answer:t`Take moments about ${pivot}. Its vertical reaction acts through that point, so its moment arm is zero.`,
+            why:t`Think of ${pivot} as a hinge. A push through that hinge cannot turn the beam about it. The reaction at ${otherPivot} is still far enough away to turn it.`,
             front:() => beamFigure(beam) },
         { id:'quick-jump', topic:4, prompt:t('At the marked applied load, which diagram jumps, shear or moment?'),
-            answer:concentrated ? t('The straight downward arrow is a point force. Shear jumps down by the force magnitude. Moment stays continuous.') :
-                t('The curved arrow is an applied couple. The moment diagram jumps. The couple adds no vertical force, so shear stays continuous there.'),
+            answer:concentrated ? t`Shear jumps down by ${numberText(amount)} kN. Moment stays continuous.` :
+                t`Moment jumps by ${numberText(amount)} kN·m in magnitude. Shear stays continuous.`,
+            why:concentrated ? t('The straight arrow adds a vertical force at one spot. That makes a step in shear.') :
+                t('The curved arrow adds a turning effect at one spot. It adds no vertical force.'),
             front:() => beamFigure(drawnLoad) },
     ];
 }

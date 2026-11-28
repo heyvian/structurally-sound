@@ -118,7 +118,10 @@ main { width: min(100%, 75rem); margin: auto; padding: 29px 24px 72px; }
     border-left: 3px solid var(--blue);
     background: #eaf0f8;
 }
-.flashcard-answer > p { flex: 1 1 19rem; margin: 0; overflow-wrap: anywhere; }
+.flashcard-answer-copy { flex: 1 1 19rem; min-width: 0; overflow-wrap: anywhere; }
+.flashcard-answer-copy h3 { margin: 0 0 4px; color: var(--blue); font: 700 12px/1.4 var(--mono); }
+.flashcard-answer-copy h3:not(:first-child) { margin-top: 10px; padding-top: 10px; border-top: 1px solid #b7c7de; }
+.flashcard-answer-copy p { margin: 0; }
 .flashcard-answer > figure { flex: 1 1 15rem; max-width: 19rem; min-width: 0; margin: 0; }
 .flashcard-answer .diagram { display: block; margin: 0; width: 100%; }
 .flashcard-controls { margin-top: 16px; }

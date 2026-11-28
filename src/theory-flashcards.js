@@ -1,6 +1,6 @@
 const flashcardStorageKey = 'structural-theory-flashcards-v1';
-const theoryCards = new Map(unitOrder.flatMap(topic => theoryDecks[topic].map(([id, prompt, answer, drawing]) =>
-    [id, { id, topic, prompt, answer, drawing }])));
+const theoryCards = new Map(unitOrder.flatMap(topic => theoryDecks[topic].map(([id, prompt, answer, why, drawing]) =>
+    [id, { id, topic, prompt, answer, why, drawing }])));
 const flashcardTopics = ['all', 'final', 'quick', ...unitOrder.map(String), 'review'];
 
 function nextFlashcardSeed(seed) {
@@ -120,8 +120,8 @@ function openTheoryFlashcards(deck) {
         progress.order = [...order, ...available.filter(id => !order.includes(id))];
         const query = flashcardWords(search.value);
         visibleOrder = query.length ? progress.order.filter(id => {
-            const { prompt, answer } = cardById(id);
-            const words = flashcardWords(`${prompt} ${answer}`);
+            const { prompt, answer, why } = cardById(id);
+            const words = flashcardWords(`${prompt} ${answer} ${why}`);
             return query.every(term => words.some(word => word.startsWith(term)));
         }) : progress.order;
         if (!visibleOrder.includes(progress.active)) {
@@ -149,7 +149,12 @@ function openTheoryFlashcards(deck) {
                 <h2>${card.prompt}</h2>
                 ${card.front ? `<figure class="flashcard-front">${card.front()}</figure>` : ''}
                 <div id="flashcard-answer" class="flashcard-answer" ${progress.revealed ? '' : 'hidden'}>
-                    <p>${card.answer}</p>${drawing ? `<figure>${drawing}</figure>` : ''}
+                    <div class="flashcard-answer-copy">
+                        <h3>${t('Exam answer')}</h3>
+                        <p>${escapeTutor(card.answer)}</p>
+                        <h3>${t('In plain language')}</h3>
+                        <p>${escapeTutor(card.why)}</p>
+                    </div>${drawing ? `<figure>${drawing}</figure>` : ''}
                 </div>
                 <button class="flashcard-mark" type="button" data-flash-mark aria-pressed="${marked}">${t('Review later')}</button>`;
         } else {
