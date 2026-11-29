@@ -339,13 +339,13 @@ function begin(queue, settings) {
     render();
 }
 
-function steelTable(rows) {
+function steelTable(rows, { sectionModulusOnly = false } = {}) {
     return `<div class="table-wrap"><table>
         <caption>${t`Selected CISC wide-flange profiles · major x-axis properties`}</caption>
-        <thead><tr><th scope="col">${t('Designation')}</th><th scope="col">${t`Nominal kg/m`}</th>
-            <th scope="col">Iₓ (10⁶ mm⁴)</th><th scope="col">Sₓ (10³ mm³)</th></tr></thead>
+        <thead><tr><th scope="col">${t('Designation')}</th><th scope="col">${sectionModulusOnly ? `${t('Mass')} (kg/m)` : t('Nominal kg/m')}</th>
+            ${sectionModulusOnly ? '' : '<th scope="col">Iₓ (10⁶ mm⁴)</th>'}<th scope="col">Sₓ (10³ mm³)</th></tr></thead>
         <tbody>${rows.map(([name, mass, inertia, modulus]) => `<tr><th scope="row">${name}</th>
-            <td>${mass}</td><td>${inertia}</td><td>${modulus}</td></tr>`).join('')}</tbody>
+            <td>${mass}</td>${sectionModulusOnly ? '' : `<td>${inertia}</td>`}<td>${modulus}</td></tr>`).join('')}</tbody>
     </table></div>`;
 }
 

@@ -152,14 +152,14 @@ function apexJointPlate(load, angle, solved) {
         <circle cx="230" cy="94" r="4"/>`);
 }
 
-function rectangleSectionPlate(width, depth) {
+function rectangleSectionPlate(width, depth, unit = 'mm') {
     const scale = Math.min(135 / width, 102 / depth);
     const w = width * scale, h = depth * scale;
     return plate(t('Rectangular section and centroidal axes'), `
         <rect class="diagram-fill" x="${224 - w / 2}" y="${81 - h / 2}" width="${w}" height="${h}"/>
         <path class="diagram-dash" d="M128 81H314M224 15V146"/>
-        <text x="321" y="85">x–x</text><text x="224" y="165" text-anchor="middle">b = ${width} mm</text>
-        <text x="${235 + w / 2}" y="${90 + h / 3}">h = ${depth} mm</text>`);
+        <text x="321" y="85">x–x</text><text x="224" y="165" text-anchor="middle">b = ${numberText(width)} ${unit}</text>
+        <text x="${235 + w / 2}" y="${90 + h / 3}">h = ${numberText(depth)} ${unit}</text>`);
 }
 
 function lateralReactionPlate(knownRoller, solved) {

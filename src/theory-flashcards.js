@@ -2,6 +2,7 @@ const flashcardStorageKey = 'structural-theory-flashcards-v1';
 const theoryCards = new Map(unitOrder.flatMap(topic => theoryDecks[topic].map(([id, prompt, answer, why, drawing]) =>
     [id, { id, topic, prompt, answer, why, drawing }])));
 const flashcardTopics = ['all', 'final', 'quick', ...unitOrder.map(String), 'review'];
+const generatedFlashcardDecks = new Set(['final', 'quick']);
 
 function nextFlashcardSeed(seed) {
     return seed + 1 + Math.floor(Math.random() * 1000);
@@ -14,7 +15,7 @@ function readFlashcardProgress() {
     } catch {
         // The deck also works without browser storage.
     }
-    const validId = id => theoryCards.has(id) || quickDecisionIds.includes(id);
+    const validId = id => theoryCards.has(id) || quickDecisionIds.includes(id) || finalExampleIds.includes(id);
     const validIds = ids => Array.isArray(ids) ? [...new Set(ids.filter(validId))] : [];
     return {
         topic: flashcardTopics.includes(saved?.topic) ? saved.topic : 'all',
@@ -23,6 +24,7 @@ function readFlashcardProgress() {
         revealed: saved?.revealed === true,
         review: validIds(saved?.review),
         seed: Number.isSafeInteger(saved?.seed) && saved.seed > 0 ? saved.seed : Math.floor(Math.random() * 100000) + 1,
+        finalSeed: Number.isSafeInteger(saved?.finalSeed) && saved.finalSeed > 0 ? saved.finalSeed : Math.floor(Math.random() * 100000) + 1,
     };
 }
 
@@ -36,7 +38,7 @@ function saveFlashcardProgress(progress) {
 
 function flashcardsInTopic({ topic, review }) {
     if (topic === 'all') return [...theoryCards.keys()];
-    if (topic === 'final') return finalTheoryCards;
+    if (topic === 'final') return [...finalExampleIds, ...finalTheoryCards];
     if (topic === 'quick') return quickDecisionIds;
     if (topic === 'review') return review;
     return theoryDecks[topic].map(([id]) => id);
@@ -59,17 +61,23 @@ function openTheoryFlashcards(deck) {
     session = undefined;
     pageRoute = ['flashcards', ''];
     const progress = readFlashcardProgress();
-    if (['quick','final'].includes(deck) && progress.topic !== deck) {
+    if (generatedFlashcardDecks.has(deck) && progress.topic !== deck) {
         progress.topic = deck;
         progress.active = null;
         progress.order = [];
+    }
+    if (deck === 'final') {
+        progress.finalSeed += 1;
+        progress.active = finalExampleIds[0];
+        progress.revealed = false;
     }
     if (deck === 'quick') {
         progress.seed = nextFlashcardSeed(progress.seed);
         progress.revealed = false;
     }
     let quickCards = new Map(makeQuickDecisionCards(progress.seed).map(card => [card.id, card]));
-    const cardById = id => theoryCards.get(id) ?? quickCards.get(id);
+    let finalCards = new Map(makeFinalExampleCards(progress.finalSeed).map(card => [card.id, card]));
+    const cardById = id => theoryCards.get(id) ?? quickCards.get(id) ?? finalCards.get(id);
     show(`<section class="theory-flashcards">
         ${button(t('‹ Learning path'), 'home')}
         <h1>${theoryFlashcardTitle}</h1>
@@ -89,6 +97,7 @@ function openTheoryFlashcards(deck) {
         <label class="flashcard-search">${t('Search cards')}
             <input type="search" placeholder="${t('Try period, tributary width, or equations')}">
         </label>
+        <p data-final-deck-note hidden>${t('Practice all six mock exam topics. Use New examples for fresh questions alongside the core review cards.')}</p>
         <article class="flashcard-panel" aria-live="polite" data-flash-panel></article>
         <div class="flashcard-controls">
             <button type="button" class="primary" data-flash-reveal aria-expanded="false" aria-controls="flashcard-answer"></button>
@@ -105,12 +114,20 @@ function openTheoryFlashcards(deck) {
     const reveal = root.querySelector('[data-flash-reveal]');
     const shuffle = root.querySelector('[data-flash-shuffle]');
     const generate = root.querySelector('[data-flash-generate]');
+    const finalNote = root.querySelector('[data-final-deck-note]');
     const search = root.querySelector('.flashcard-search input');
     let visibleOrder = [];
 
     const newExamples = () => {
-        progress.seed = nextFlashcardSeed(progress.seed);
-        quickCards = new Map(makeQuickDecisionCards(progress.seed).map(card => [card.id, card]));
+        if (progress.topic === 'final') {
+            progress.finalSeed += 1;
+            finalCards = new Map(makeFinalExampleCards(progress.finalSeed).map(card => [card.id, card]));
+            if (!finalCards.has(progress.active)) progress.active = finalExampleIds[0];
+            search.value = '';
+        } else {
+            progress.seed = nextFlashcardSeed(progress.seed);
+            quickCards = new Map(makeQuickDecisionCards(progress.seed).map(card => [card.id, card]));
+        }
         progress.revealed = false;
     };
 
@@ -132,7 +149,8 @@ function openTheoryFlashcards(deck) {
         root.querySelector('[data-flash-review-option]').textContent = t`Review later (${progress.review.length})`;
         controls.hidden = !card;
         shuffle.disabled = visibleOrder.length < 2;
-        generate.hidden = progress.topic !== 'quick';
+        generate.hidden = !generatedFlashcardDecks.has(progress.topic);
+        finalNote.hidden = progress.topic !== 'final';
         previous.disabled = visibleOrder.length < 2;
         next.disabled = previous.disabled;
         reveal.textContent = progress.revealed ? t('Hide answer') : t('Reveal answer');
@@ -141,7 +159,7 @@ function openTheoryFlashcards(deck) {
         if (card) {
             const position = visibleOrder.indexOf(card.id) + 1;
             const marked = progress.review.includes(card.id);
-            const drawing = card.drawing === 'zero-two' ? trussQuizDrawing({ phase: 'zero-two' }, {}).markup :
+            const drawing = card.back ? card.back() : card.drawing === 'zero-two' ? trussQuizDrawing({ phase: 'zero-two' }, {}).markup :
                 card.drawing ? conceptPlate(card.drawing) : '';
             panel.innerHTML = `<div class="flashcard-meta">
                 <span>${units[card.topic].title}</span><span>${t`Card ${position} of ${visibleOrder.length}`}</span>
@@ -176,7 +194,7 @@ function openTheoryFlashcards(deck) {
         progress.topic = topic.value;
         progress.active = null;
         progress.order = [];
-        if (progress.topic === 'quick') newExamples();
+        if (generatedFlashcardDecks.has(progress.topic)) newExamples();
         render();
     });
     search.addEventListener('input', render);
