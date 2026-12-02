@@ -117,6 +117,7 @@ function openTheoryFlashcards(deck) {
     const finalNote = root.querySelector('[data-final-deck-note]');
     const search = root.querySelector('.flashcard-search input');
     let visibleOrder = [];
+    let renderedCardId;
 
     const newExamples = () => {
         if (progress.topic === 'final') {
@@ -129,6 +130,7 @@ function openTheoryFlashcards(deck) {
             quickCards = new Map(makeQuickDecisionCards(progress.seed).map(card => [card.id, card]));
         }
         progress.revealed = false;
+        renderedCardId = undefined;
     };
 
     const render = () => {
@@ -137,8 +139,8 @@ function openTheoryFlashcards(deck) {
         progress.order = [...order, ...available.filter(id => !order.includes(id))];
         const query = flashcardWords(search.value);
         visibleOrder = query.length ? progress.order.filter(id => {
-            const { prompt, answer, why } = cardById(id);
-            const words = flashcardWords(`${prompt} ${answer} ${why}`);
+            const { given = '', prompt, answer, why } = cardById(id);
+            const words = flashcardWords(`${given} ${prompt} ${answer} ${why}`);
             return query.every(term => words.some(word => word.startsWith(term)));
         }) : progress.order;
         if (!visibleOrder.includes(progress.active)) {
@@ -146,6 +148,8 @@ function openTheoryFlashcards(deck) {
             progress.revealed = false;
         }
         const card = cardById(progress.active);
+        const tipOpen = renderedCardId === card?.id && panel.querySelector('.flashcard-memory-tip')?.open;
+        renderedCardId = card?.id;
         root.querySelector('[data-flash-review-option]').textContent = t`Review later (${progress.review.length})`;
         controls.hidden = !card;
         shuffle.disabled = visibleOrder.length < 2;
@@ -159,13 +163,18 @@ function openTheoryFlashcards(deck) {
         if (card) {
             const position = visibleOrder.indexOf(card.id) + 1;
             const marked = progress.review.includes(card.id);
+            const tip = flashcardMemoryTips[card.id];
             const drawing = card.back ? card.back() : card.drawing === 'zero-two' ? trussQuizDrawing({ phase: 'zero-two' }, {}).markup :
                 card.drawing ? conceptPlate(card.drawing) : '';
             panel.innerHTML = `<div class="flashcard-meta">
                 <span>${units[card.topic].title}</span><span>${t`Card ${position} of ${visibleOrder.length}`}</span>
                 </div>
-                <h2>${card.prompt}</h2>
+                ${card.given ? `<p class="flashcard-given">${escapeTutor(card.given)}</p>` : ''}
+                <h2>${escapeTutor(card.prompt)}</h2>
                 ${card.front ? `<figure class="flashcard-front">${card.front()}</figure>` : ''}
+                ${tip ? `<details class="flashcard-memory-tip" ${tipOpen ? 'open' : ''}>
+                    <summary>${t('Memory tip')}</summary><p>${escapeTutor(tip)}</p>
+                </details>` : ''}
                 <div id="flashcard-answer" class="flashcard-answer" ${progress.revealed ? '' : 'hidden'}>
                     <div class="flashcard-answer-copy">
                         <h3>${t('Exam answer')}</h3>

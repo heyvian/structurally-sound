@@ -17,14 +17,16 @@ function finalTheoryExamples(roll) {
     const [first, second] = roll(2) ? [dead,live] : [live,dead];
     return [
         { id:'final-example-resonance', topic:0,
-            prompt:t`A floor has a natural frequency of ${numberText(frequency)} Hz. How many seconds between repeated pushes would put it at resonance?`,
-            answer:t`T = 1/f = 1/(${numberText(frequency)} Hz) = ${period} s between pushes.`,
-            why:t('Each push arrives after one natural cycle, like pushing a swing at the same point every time. The motion can build up.'),
+            given:t`The natural frequency of the floor is ${numberText(frequency)} Hz.`,
+            prompt:t('Find the vibration period of the floor in seconds.'),
+            answer:t`T = 1/f = 1/(${numberText(frequency)} Hz) = ${period} s.`,
+            why:t('Frequency counts cycles per second. The period is how many seconds one cycle takes.'),
             drawing:'vibration' },
         { id:'final-example-loads', topic:0,
-            prompt:t`Which is a dead load, ${first} or ${second}? Give a reason.`,
-            answer:t`The dead load is ${dead} because it comes from a permanent part of the building.`,
-            why:t`The live load is ${live}. It depends on who or what is using the room.` },
+            given:t`The two loads are ${first} and ${second}.`,
+            prompt:t('Identify the dead load and the live load. Explain the difference.'),
+            answer:t`The dead load is ${dead}, a permanent part of the building’s weight. The live load is ${live}, which depends on how the space is used.`,
+            why:t('The room can be empty or occupied. The permanent part weighs the same either way.') },
     ];
 }
 
@@ -36,13 +38,15 @@ function finalForceExamples(roll) {
     const findDiagonal = roll(2) === 0;
     return [
         { id:'final-example-joint-a', topic:1,
-            prompt:t('At joint A, what signed force acts in AB? Take tension as positive.'),
+            given:t('Use equilibrium at joint A. Take tension as positive.'),
+            prompt:t('Find the force in member AB. State whether it is in tension or compression.'),
             answer:t`AB = (${n(left)} kN)cos ${n(53.13)}° + (${n(right)} kN)cos ${n(36.87)}° ≈ +${n(forces.AB)} kN, in tension.`,
             why:t('The two pulls cancel sideways. Both pull down, so AB has to pull up. Use cosine for their vertical components because both angles are measured from vertical.'),
             front:() => linkedForceFrame(model, {}).markup },
         { id:'final-example-joint-b', topic:1,
-            prompt:findDiagonal ? t('At joint B, use the shown force in AB to find signed BC. Take tension as positive.') :
-                t('At joint B, use the shown force in AB to find signed BD. Take tension as positive.'),
+            given:t('Use equilibrium at joint B and the force in AB shown on the diagram. Take tension as positive.'),
+            prompt:findDiagonal ? t('Find the force in member BC. State whether it is in tension or compression.') :
+                t('Find the force in member BD. State whether it is in tension or compression.'),
             answer:findDiagonal ? t`BC = ${n(forces.AB)} kN ÷ sin ${theta}° ≈ +${n(forces.BC)} kN, in tension.` :
                 t`BD = −(${n(forces.AB)} kN) ÷ tan ${theta}° ≈ ${n(forces.BD)} kN, in compression.`,
             why:findDiagonal ? t('AB pulls down at B. BC is the only other member with an up–down component, so it has to pull up along the diagonal.') :
@@ -63,12 +67,14 @@ function finalAxialExamples(roll) {
     const drawing = () => roll(2) ? rectangleSectionPlate(b, h) : rectangleSectionPlate(b / 10, h / 10, 'cm');
     return [
         { id:'final-example-yield-load', topic:5,
-            prompt:t`This steel bar yields at ${strength} MPa. What axial tensile load causes first yield? Give your answer in kN.`,
+            given:t`The steel bar shown has a yield strength of ${strength} MPa.`,
+            prompt:t('Calculate the tensile load that causes first yield. Give your answer in kN.'),
             answer:t`P = σᵧA = (${strength} N/mm²)(${area} mm²) = ${n(atYield * 1000)} N = ${n(atYield)} kN.`,
             why:t`Write both sides in mm first. The area is ${b} mm × ${h} mm. Multiply the force each square millimetre can carry by the number of square millimetres.`,
             front:drawing },
         { id:'final-example-yield-check', topic:5,
-            prompt:t`The steel bar shown is pulled with ${pull} kN. Its yield stress is ${strength} MPa. Does it reach first yield in this calculation?`,
+            given:t`The steel bar shown carries a tensile load of ${pull} kN. Its yield strength is ${strength} MPa.`,
+            prompt:t('Calculate the axial stress. Will the bar start to yield?'),
             answer:stress >= strength ?
                 t`Yes. σ = ${n(pull * 1000)} N ÷ ${area} mm² ≈ ${n(stress)} MPa, at or above ${strength} MPa.` :
                 t`No. σ = ${n(pull * 1000)} N ÷ ${area} mm² ≈ ${n(stress)} MPa, below ${strength} MPa.`,
@@ -89,12 +95,14 @@ function finalBearingExamples(roll) {
     const drawing = () => finalTopicFigure('bearing');
     return [
         { id:'final-example-bearing-pressure', topic:5,
-            prompt:t`A column weighs ${selfWeight} kN and carries another ${liveLoad} kN. Its square base is ${width} cm on each side. What average pressure reaches the soil in kN/cm² and kPa?`,
+            given:t`The column weighs ${selfWeight} kN and carries an additional load of ${liveLoad} kN. Its square base is ${width} cm on each side.`,
+            prompt:t('Calculate the average bearing pressure under the column in kN/cm² and kPa.'),
             answer:t`q = ${total} kN ÷ (${width} cm × ${width} cm) ≈ ${inCm} kN/cm², or about ${n(pressure)} kPa.`,
             why:t('Include the column’s own weight. To compare with a soil limit in kPa, multiply kN/cm² by 10,000, or use square metres in the first place.'),
             front:drawing },
         { id:'final-example-bearing-check', topic:5,
-            prompt:t`A total of ${total} kN bears on a ${width} cm square base. The soil’s allowable bearing pressure is ${capacity} kPa. Does the average-pressure check pass?`,
+            given:t`The total load on the column base is ${total} kN. The square base is ${width} cm on each side. The allowable soil bearing pressure is ${capacity} kPa.`,
+            prompt:t('Calculate the average bearing pressure. Is it within the allowable limit?'),
             answer:pressure <= capacity ?
                 t`Yes. q = ${total} kN ÷ (${n(width / 100)} m)² ≈ ${n(pressure)} kPa, below ${capacity} kPa.` :
                 t`No. q = ${total} kN ÷ (${n(width / 100)} m)² ≈ ${n(pressure)} kPa, above ${capacity} kPa.`,
@@ -118,13 +126,15 @@ function finalBeamExamples(roll) {
     const sizing = steelQ('S', requiredSection, rows);
     return [
         { id:'final-example-shear-area', topic:4,
-            prompt:t('Where does shear reach zero in this loaded segment? Find x and the change in moment from the start of the segment to that point.'),
+            given:t('The x-coordinates on the diagram are measured from the left end of the beam.'),
+            prompt:t('Find x where the shear force is zero. Calculate the change in bending moment from the start of the segment to that point.'),
             answer:t`d = ${n(segment.initial)} kN ÷ (${n(w)} kN/m) = ${n(run)} m. x = ${n(start)} m + ${n(run)} m = ${n(segment.zero)} m. ΔM = ½(${n(run)} m)(${n(segment.initial)} kN) = +${n(segment.area)} kN·m.`,
             why:t('The load lowers shear by the same amount each metre. Once shear reaches zero, the distance you travelled is the base of the positive triangle. Its area is how much moment increases.'),
             front:() => shearSegmentFigure(segment),
             back:() => shearSegmentFigure(segment, {base:true,crossing:true,area:true}) },
         { id:'final-example-section', topic:9,
-            prompt:t`The two extreme bending moments are ${n(negative)} and +${n(positive)} kN·m. Using 250 MPa, find the required Sₓ in cm³ and choose the lightest section that passes.`,
+            given:t`The beam’s extreme bending moments are ${n(negative)} and +${n(positive)} kN·m. Use a steel yield strength of 250 MPa.`,
+            prompt:t('Find the required section modulus Sₓ in cm³ at first yield. Select the lightest section from the table that meets it.'),
             answer:t`Use ${peak} kN·m in magnitude. Sₓ = (${peak} × 10⁶ N·mm) ÷ (250 N/mm²) = ${inMillimetres} mm³ = ${requiredSection} cm³. Choose ${sizing.opts[sizing.answer]}.`,
             why:t('Use the moment farthest from zero. Cross out the rows under the required Sₓ. Then choose by mass per metre. Each 10³ mm³ in the table equals 1 cm³.'),
             front:() => steelTable(rows, { sectionModulusOnly:true }) },
@@ -144,12 +154,14 @@ function finalTrussExamples(roll) {
     const diagram = () => trussQuizOverview(model, 'whole', {}).markup;
     return [
         { id:'final-example-truss-reaction', topic:8,
-            prompt:t('Take moments about A to find the vertical reaction Bᵧ. Take up as positive.'),
+            given:t('Take moments about A. Use up as the positive direction for forces.'),
+            prompt:t('Find the vertical reaction Bᵧ at support B.'),
             answer:t`Bᵧ(${width} m) − (${push} kN)(${model.depth} m) − (${sideLoad} kN)(${width} m) = 0. Bᵧ ≈ +${n(model.forces.Bᵧ)} kN.`,
             why:t('The down arrow at E passes through A, so its moment arm is zero. The sideways arrow at E uses the full vertical height as its arm.'),
             front:diagram },
         { id:'final-example-truss-member', topic:8,
-            prompt:t`At joint E, member ED makes an angle of about ${n(angle)}° with vertical. What is its signed force if tension is positive?`,
+            given:t`At joint E, member ED is inclined at ${n(angle)}° to the vertical. Take tension as positive.`,
+            prompt:t('Find the force in member ED. State whether it is in tension or compression.'),
             answer:t`ΣFₓ = ${push} kN + ED sin ${n(angle)}° = 0. ED ≈ ${n(model.forces.ED)} kN, in compression.`,
             why:t('CE is straight up and down. Only ED can balance the rightward load. The negative answer flips the pull you drew into a push toward E.'),
             front:diagram },

@@ -105,6 +105,11 @@ main { width: min(100%, 75rem); margin: auto; padding: 29px 24px 72px; }
 }
 .flashcard-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; color: var(--blue); font: 700 12px/1.4 var(--mono); }
 .flashcard-panel h2 { margin: 16px 0 19px; font-size: clamp(28px, 4vw, 44px); }
+.flashcard-given { margin: 15px 0 8px; }
+.flashcard-given + h2 { margin-top: 0; }
+.flashcard-memory-tip { margin: 0 0 16px; border: 1px solid #b5aa8e; background: #f8f2e3; }
+.flashcard-memory-tip summary { cursor: pointer; padding: 10px 12px; font-weight: 700; }
+.flashcard-memory-tip p { margin: 0; padding: 0 12px 12px; overflow-wrap: anywhere; }
 .flashcard-panel .flashcard-mark { min-height: 38px; font-size: 13px; box-shadow: none; }
 .flashcard-mark[aria-pressed="true"] { background: var(--acid); border-color: var(--ink); }
 .flashcard-mark[aria-pressed="true"]::before { content: '✓'; margin-right: .5em; }
