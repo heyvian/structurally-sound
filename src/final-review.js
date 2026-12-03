@@ -10,7 +10,13 @@ const fullFinalTitle = t('Full final practice exam');
 const finalTheoryCards = ['equilibrium','dead-live','load-arrows','period','resonance','force-vector','force-components',
     'strength-stiffness','strain-sign','mass-centroid','area-inertia','buckling','components','sine-law','beam-system',
     'axial-yield','bearing-pressure','pressure-conversion','jumps','zero-shear-distance','moment-area','peak-moment',
-    'yield-modulus','steel-table','truss-start','truss-sign','zero-collinear'];
+    'yield-modulus','steel-table','truss-start','truss-sign','zero-collinear',
+    'structure','fbd','load-units','load-combinations','static-dynamic','tributary-area','wind-suction','snow-horizontal',
+    'transmissibility','parallelogram-resultant','newton-laws','newton-unit','degrees-of-freedom','supports','structural-stability',
+    'arm','couple','centre-point-bending','shear-sign-curvature','stress-strain','tension-compression','bearing-shear-stress',
+    'stress-flow','stress-concentration','young-modulus','yield','deformation','elastic-plastic','ultimate-fracture','hardening-necking',
+    'allowable','allowable-factor','factor-of-safety','neutral-axis','mass-versus-area-inertia','modulus',
+    'deflection-serviceability','short-long-columns','slenderness'];
 
 function finalTheoryQuestions() {
     const question = (id, prompt, options) => ({ ...Q(prompt, options, 0, theoryCards.get(id).answer),

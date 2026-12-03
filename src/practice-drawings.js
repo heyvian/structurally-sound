@@ -214,6 +214,11 @@ function conceptPlate(id) {
         'line-of-action': () => plate(t('Same line of action, two points of application'), `
             <path class="diagram-fill" d="M124 64H335V132H124Z"/><path class="diagram-dash" d="M87 97H384"/>
             <path class="diagram-arrow" d="M141 97H209M242 97H310"/><text x="157" y="87">F</text><text x="260" y="87">F</text>`),
+        'force-parallelogram': () => plate(t('The resultant is the diagonal of the force parallelogram'), `
+            <path class="diagram-dash" d="M155 58H339L271 137"/>
+            <path class="diagram-arrow" d="M87 137H271M87 137L155 58M87 137L339 58"/>
+            <text x="174" y="158">F₁</text><text x="113" y="86">F₂</text><text x="233" y="87">R</text>
+            <circle class="truss-quiz-node" cx="87" cy="137" r="3"/>`),
         'vibration': () => plate(t('One complete cycle of vibration'), `<path class="diagram-line" d="M56 94H414M71 30V141"/>
             <path class="diagram-line" d="M71 94C88 94 94 49 121 49S154 94 171 94S194 139 221 139S254 94 271 94S294 49 321 49S354 94 371 94"/>
             <path class="diagram-dash" d="M121 49V150M321 49V150"/><path class="section-measure" d="M121 150H321m0 -4v8M121 146v8"/>
@@ -226,6 +231,24 @@ function conceptPlate(id) {
         'stress-notch': () => plate(t('Stress concentration near a sudden change in section'), `<path class="diagram-fill" d="M92 55H218V70Q230 83 242 70V55H367V129H92Z"/>
             <path class="diagram-arrow" d="M92 97H40M367 97H420"/><path class="diagram-dash" d="M179 93Q228 67 281 93M184 105Q228 82 277 105"/>
             <text x="218" y="47">σmax</text>`),
+        'stress-around-hole': () => plate(t('Tension in a strip with a hole and load paths around it'), `
+            <rect class="diagram-fill" x="91" y="44" width="278" height="92"/>
+            <circle cx="230" cy="90" r="21" fill="var(--white)" stroke="#26343b"/>
+            <path class="diagram-dash" d="M100 80C167 80 171 59 230 59S293 80 360 80M100 100C167 100 171 121 230 121S293 100 360 100"/>
+            <path class="diagram-arrow" d="M91 90H45M369 90H415"/><text x="49" y="78">F</text><text x="405" y="78">F</text>`),
+        'axial-pull-push': () => plate(t('Force arrows pull outward in tension and push inward in compression'), `
+            <path class="diagram-fill" d="M142 41H318V62H142ZM142 115H318V136H142Z"/>
+            <path class="diagram-arrow" d="M142 51H73M318 51H387M73 125H140M387 125H320"/>
+            <text x="230" y="31" text-anchor="middle">${t('Tension')}</text>
+            <text x="230" y="105" text-anchor="middle">${t('Compression')}</text>`, 154),
+        'centre-load-bending': () => plate(t('A central load P produces a triangular moment diagram with peak PL/4'), `
+            <path class="diagram-line" d="M71 49H389M71 49l-8 13h16ZM389 49l-8 13h16Z"/>
+            <circle cx="385" cy="66" r="2.5"/><circle cx="393" cy="66" r="2.5"/>
+            <path class="diagram-arrow" d="M230 13V44"/><text x="243" y="24">P</text>
+            <path class="section-measure" d="M71 77H389m0 -4v8M71 73v8"/>
+            <text x="230" y="96" text-anchor="middle">L</text>
+            <path class="diagram-dash" d="M71 153H389"/><path class="diagram-fill" d="M71 153L230 111L389 153Z"/>
+            <text x="47" y="157">M</text><text x="237" y="116">+PL/4</text>`, 171),
         'bend-reference': () => plate(t('Bending, compression at the top and tension at the bottom'), `<path class="diagram-fill" d="M78 56Q230 143 382 56L382 93Q230 180 78 93Z"/>
             <path class="diagram-dash" d="M78 74Q230 161 382 74"/><text x="230" y="74" text-anchor="middle">${t('Compression')}</text>
             <text x="230" y="161" text-anchor="middle">${t('Tension')}</text>`),
@@ -238,6 +261,11 @@ function conceptPlate(id) {
             <path class="diagram-dash" d="M95 127H230"/><text x="153" y="150">½</text>`),
         'shear-reference': () => plate(t('Shear diagram with a force jump and a linear segment'), `<path class="diagram-dash" d="M54 96H405"/>
             <path class="diagram-line" d="M54 96H79V53H179V77L310 126H385V96H405"/><text x="48" y="41">V</text><text x="406" y="110">x</text>`),
+        'shear-to-moment-shape': () => plate(t('Positive shear decreasing to zero gives a rising moment curve that flattens'), `
+            <path class="diagram-dash" d="M64 67H400M64 157H400M400 67V169"/>
+            <path class="diagram-line" d="M64 25L400 67M64 157Q232 107 400 107"/>
+            <text x="44" y="39">V</text><text x="44" y="123">M</text>
+            <text x="46" y="72">0</text><text x="46" y="161">0</text><text x="409" y="161">x</text>`),
         'moment-reference-plot': () => plate(t('Moment diagram with positive sagging below the axis'), `<path class="diagram-dash" d="M62 71H397"/>
             <path class="diagram-line" d="M77 71Q230 213 382 71"/><text x="52" y="59">M</text><text x="402" y="82">x</text><text x="225" y="159">+M</text>`),
     };
